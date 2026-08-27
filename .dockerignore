@@ -1,0 +1,9 @@
+.git
+.github
+.env
+bin/
+backups/
+*.dump
+*.md
+!README.md
+.DS_Store

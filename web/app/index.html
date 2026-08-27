@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f9f9f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0d0d" media="(prefers-color-scheme: dark)">
+<meta name="description" content="Self-hosted daily timetable, tracking and analytics.">
+<title>daytrack</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="daytrack">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<!-- ---------------------------------------------------------------- login -->
+<div id="login" class="login-wrap hidden">
+  <form class="card login" id="login-form">
+    <div class="brand"><span class="dot"></span> daytrack</div>
+    <p class="sub">Sign in to your timetable.</p>
+    <label class="field">
+      <span>Username</span>
+      <input type="text" id="login-user" autocomplete="username" required autocapitalize="none">
+    </label>
+    <label class="field">
+      <span>Password</span>
+      <input type="password" id="login-pass" autocomplete="current-password" required>
+    </label>
+    <button class="btn primary" style="width:100%" type="submit">Sign in</button>
+    <p class="sub" id="login-error" style="color:var(--critical);margin:10px 0 0;text-align:center"></p>
+  </form>
+</div>
+
+<!-- ------------------------------------------------------------------ app -->
+<div id="app" class="app hidden">
+  <header class="topbar">
+    <div class="brand"><span class="dot"></span> daytrack <small id="today-label"></small></div>
+    <div class="spacer"></div>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" data-view="today" aria-selected="true">Today</button>
+      <button role="tab" data-view="plan" aria-selected="false">Plan</button>
+      <button role="tab" data-view="insights" aria-selected="false">Insights</button>
+      <button role="tab" data-view="settings" aria-selected="false">Settings</button>
+    </nav>
+    <button class="icon-btn" id="theme-toggle" title="Switch theme" aria-label="Switch theme">◐</button>
+  </header>
+
+  <!-- ------------------------------------------------------------- today -->
+  <section id="view-today" class="view">
+    <div class="weekstrip" id="weekstrip"></div>
+
+    <div class="card">
+      <div class="dayhead">
+        <div class="hero">
+          <div>
+            <div class="value" id="day-rate">—</div>
+            <div class="label" id="day-name">—</div>
+          </div>
+        </div>
+        <div class="spacer" style="flex:1"></div>
+        <div class="row">
+          <div class="daynav" role="group" aria-label="Change day">
+            <button id="day-prev" aria-label="Previous day">‹</button>
+            <button id="day-today">Today</button>
+            <button id="day-next" aria-label="Next day">›</button>
+          </div>
+          <button class="btn small" id="day-regen" title="Re-apply the active template to this day">Sync plan</button>
+          <button class="btn small primary" id="entry-add">+ Entry</button>
+        </div>
+      </div>
+      <div class="statline" id="day-stats"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Timetable</h2>
+          <p class="sub" id="day-sub">Tap ✓ done, ~ partial, or ✕ skipped. Open an entry to log minutes, mood and notes.</p>
+        </div>
+      </div>
+      <div class="entries" id="entries"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div><h2>How was the day?</h2><p class="sub">One line and two ratings — this feeds the mood trend in Insights.</p></div>
+      </div>
+      <label class="field">
+        <span>Note</span>
+        <textarea id="day-note" placeholder="What helped, what got in the way…"></textarea>
+      </label>
+      <div class="inline-fields">
+        <div>
+          <span style="display:block;font-size:12px;font-weight:550;color:var(--ink-2);margin-bottom:5px">Mood</span>
+          <div class="rating" id="day-mood" data-field="mood"></div>
+        </div>
+        <div>
+          <span style="display:block;font-size:12px;font-weight:550;color:var(--ink-2);margin-bottom:5px">Energy</span>
+          <div class="rating" id="day-energy" data-field="energy"></div>
+        </div>
+      </div>
+      <div class="row" style="margin-top:14px"><button class="btn" id="day-save">Save</button></div>
+    </div>
+  </section>
+
+  <!-- -------------------------------------------------------------- plan -->
+  <section id="view-plan" class="view hidden">
+    <div class="card">
+      <div class="card-head">
+        <div><h2>Weekly templates</h2><p class="sub">The active template is what each new day is generated from.</p></div>
+        <button class="btn small primary" id="tpl-new">+ Template</button>
+      </div>
+      <div class="pill-nav" id="tpl-list"></div>
+    </div>
+
+    <div class="card" id="tpl-detail">
+      <div class="card-head">
+        <div><h2 id="tpl-name">—</h2><p class="sub" id="tpl-sub"></p></div>
+        <div class="row">
+          <button class="btn small" id="tpl-activate">Make active</button>
+          <button class="btn small" id="tpl-duplicate">Duplicate</button>
+          <button class="btn small danger" id="tpl-delete">Delete</button>
+          <button class="btn small primary" id="block-add">+ Block</button>
+        </div>
+      </div>
+      <div class="block-list" id="blocks"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div><h2>Categories</h2><p class="sub">Used for colour coding and the category breakdown in Insights.</p></div>
+        <button class="btn small" id="cat-add">+ Category</button>
+      </div>
+      <div class="block-list" id="categories"></div>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------- insights -->
+  <section id="view-insights" class="view hidden">
+    <div class="card">
+      <div class="card-head">
+        <div><h2>Range</h2><p class="sub" id="range-sub"></p></div>
+        <div class="pill-nav" id="range-pills">
+          <button data-days="7">7 days</button>
+          <button data-days="30" aria-pressed="true">30 days</button>
+          <button data-days="90">90 days</button>
+          <button data-days="365">1 year</button>
+        </div>
+      </div>
+      <div class="tiles" id="tiles"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div><h2>Completion over time</h2><p class="sub">Share of required blocks completed each day. Partials count as a half.</p></div>
+        <button class="btn small ghost" data-table="trend">Show data</button>
+      </div>
+      <div class="chart-wrap" id="chart-trend"></div>
+      <div id="table-trend" class="hidden"></div>
+    </div>
+
+    <div class="grid two">
+      <div class="card">
+        <div class="card-head">
+          <div><h2>By category</h2><p class="sub">Which parts of the plan actually happen.</p></div>
+          <button class="btn small ghost" data-table="cat">Show data</button>
+        </div>
+        <div class="chart-wrap" id="chart-cat"></div>
+        <div id="table-cat" class="hidden"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <div><h2>By day of week</h2><p class="sub">Where the week reliably slips.</p></div>
+          <button class="btn small ghost" data-table="wd">Show data</button>
+        </div>
+        <div class="chart-wrap" id="chart-weekday"></div>
+        <div id="table-wd" class="hidden"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div><h2>By time of day</h2><p class="sub">Completion rate of blocks that start in each hour.</p></div>
+        <button class="btn small ghost" data-table="hour">Show data</button>
+      </div>
+      <div class="chart-wrap" id="chart-hour"></div>
+      <div id="table-hour" class="hidden"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div><h2>Year at a glance</h2><p class="sub">One square per day, darker means a higher completion rate.</p></div>
+      </div>
+      <div class="chart-wrap"><div class="heat" id="heatmap"></div></div>
+      <div class="heat-scale" id="heat-scale"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div><h2>Tags</h2><p class="sub">Ad-hoc labels across all entries in range.</p></div>
+      </div>
+      <div id="tags-table"></div>
+    </div>
+  </section>
+
+  <!-- ---------------------------------------------------------- settings -->
+  <section id="view-settings" class="view hidden">
+    <div class="card">
+      <div class="card-head"><div><h2>Account</h2><p class="sub" id="account-sub"></p></div></div>
+      <form id="password-form">
+        <div class="inline-fields">
+          <label class="field"><span>Current password</span><input type="password" id="pw-current" autocomplete="current-password"></label>
+          <label class="field"><span>New password</span><input type="password" id="pw-new" autocomplete="new-password"></label>
+        </div>
+        <div class="row"><button class="btn" type="submit">Change password</button>
+        <button class="btn ghost" type="button" id="logout">Sign out</button></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div><h2>Reminders</h2><p class="sub" id="notify-sub"></p></div>
+        <button class="btn small" id="notify-test">Send test</button>
+      </div>
+      <div id="notify-log"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div><h2>Export</h2><p class="sub">Everything you have logged, as raw data.</p></div></div>
+      <div class="row">
+        <button class="btn" data-export="csv">Download CSV</button>
+        <button class="btn" data-export="json">Download JSON</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ----------------------------------------------------------- dialogs -->
+<dialog id="dlg">
+  <form method="dialog">
+    <div class="dlg-body"><h3 id="dlg-title"></h3><div id="dlg-content"></div></div>
+    <div class="dlg-foot">
+      <button class="btn ghost" value="cancel">Cancel</button>
+      <button class="btn primary" value="ok" id="dlg-ok">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

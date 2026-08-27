@@ -1,0 +1,57 @@
+name: daytrack
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: daytrack
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: daytrack
+      # Deterministic collation so ORDER BY does not shift under a base-image bump.
+      POSTGRES_INITDB_ARGS: "--locale-provider=icu --icu-locale=en-US --encoding=UTF8"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./backups:/backups
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U daytrack -d daytrack"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    # Not published on the host: only the app container reaches it.
+    expose:
+      - "5432"
+
+  app:
+    build:
+      context: .
+      args:
+        VERSION: ${DAYTRACK_VERSION:-dev}
+    image: daytrack:local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgres://daytrack:${POSTGRES_PASSWORD}@db:5432/daytrack?sslmode=disable
+      DAYTRACK_JWT_SECRET: ${DAYTRACK_JWT_SECRET:?run: openssl rand -hex 32}
+      DAYTRACK_ADMIN_USER: ${DAYTRACK_ADMIN_USER:-admin}
+      DAYTRACK_ADMIN_PASSWORD: ${DAYTRACK_ADMIN_PASSWORD:-}
+      DAYTRACK_TZ: ${DAYTRACK_TZ:-Asia/Kolkata}
+      DAYTRACK_STREAK_THRESHOLD: ${DAYTRACK_STREAK_THRESHOLD:-0.8}
+      DAYTRACK_MISSED_GRACE: ${DAYTRACK_MISSED_GRACE:-60m}
+      DAYTRACK_DAILY_SUMMARY_AT: ${DAYTRACK_DAILY_SUMMARY_AT:-21:30}
+      DAYTRACK_NTFY_URL: ${DAYTRACK_NTFY_URL:-}
+      DAYTRACK_NTFY_TOKEN: ${DAYTRACK_NTFY_TOKEN:-}
+      DAYTRACK_TELEGRAM_TOKEN: ${DAYTRACK_TELEGRAM_TOKEN:-}
+      DAYTRACK_TELEGRAM_CHAT_ID: ${DAYTRACK_TELEGRAM_CHAT_ID:-}
+      DAYTRACK_WEBHOOK_URL: ${DAYTRACK_WEBHOOK_URL:-}
+      DAYTRACK_COOKIE_SECURE: ${DAYTRACK_COOKIE_SECURE:-false}
+    ports:
+      # Bind the tailnet address only. Set DAYTRACK_BIND=127.0.0.1 to keep it
+      # local, or 0.0.0.0 to expose it on the LAN as well.
+      - "${DAYTRACK_BIND:-127.0.0.1}:${DAYTRACK_PORT:-8080}:8080"
+
+volumes:
+  db-data:
